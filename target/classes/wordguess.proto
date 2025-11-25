@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+option java_package = "com.wordguess.grpc";
+option java_multiple_files = true;
+option java_outer_classname = "WordGuessProto";
+
+service WordGuessService {
+  // Enregistrer un joueur (Unary RPC)
+  rpc RegisterPlayer (RegisterRequest) returns (RegisterResponse);
+
+  // Récupérer l’état actuel de la matrice (Unary RPC)
+  rpc GetMatrix (MatrixRequest) returns (MatrixResponse);
+
+  // Recevoir les mises à jour du jeu en temps réel (Server Streaming)
+  rpc StreamGameUpdates (StreamRequest) returns (stream GameUpdate);
+
+  // Soumettre une proposition de mot (Unary RPC)
+  rpc SubmitGuess (GuessRequest) returns (GuessResponse);
+
+  // Récupérer les scores actuels (Unary RPC)
+  rpc GetScores (ScoreRequest) returns (ScoreResponse);
+}
+
+// --------- Messages ---------
+
+message RegisterRequest {
+  string pseudo = 1;
+}
+
+message RegisterResponse {
+  bool success     = 1;
+  string sessionId = 2;
+  string message   = 3;
+}
+
+message MatrixRequest {
+  string sessionId = 1;
+}
+
+message MatrixResponse {
+  repeated string rows = 1;  // 10 lignes de 10 caractères
+  int32 round          = 2;  // numéro de manche (1..10)
+}
+
+message StreamRequest {
+  string sessionId = 1;
+}
+
+enum UpdateType {
+  NEW_ROUND   = 0;
+  ROUND_RESULT = 1;
+  GAME_END    = 2;
+}
+
+message GameUpdate {
+  UpdateType type        = 1;
+  int32 round            = 2;
+  string hint            = 3;
+  repeated string rows   = 4;  // matrice au moment de l’update
+  string word            = 5;  // mot révélé
+  repeated string winners = 6; // pseudos des gagnants de la manche
+  repeated PlayerScore scores = 7; // scores actuels ou finaux
+}
+
+message GuessRequest {
+  string sessionId = 1;
+  int32 round      = 2;
+  string guess     = 3;
+}
+
+message GuessResponse {
+  bool correct   = 1;
+  int32 score    = 2;
+  string message = 3;
+}
+
+message ScoreRequest {
+}
+
+message ScoreResponse {
+  repeated PlayerScore scores = 1;
+}
+
+message PlayerScore {
+  string pseudo = 1;
+  int32 score   = 2;
+}
